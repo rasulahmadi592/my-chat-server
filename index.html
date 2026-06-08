@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>پیام رسان رایکا</title>
+    <style>
+        :root {
+            --primary-color: #24a1de;
+            --primary-hover: #1d82b5;
+            --sidebar-bg: #ffffff;
+            --chat-bg: #528c66;
+            --header-bg: #ffffff;
+            --text-main: #1e293b;
+            --text-muted: #707579;
+            --border-color: #e9e9e9;
+            --bubble-in: #ffffff;
+            --bubble-out: #effdde;
+            --input-bg: #ffffff;
+            --login-bg: rgba(33, 33, 33, 0.75);
+            --modal-bg: #ffffff;
+        }
+
+        [data-theme="dark"] {
+            --sidebar-bg: #181818;
+            --chat-bg: #0f0f0f;
+            --header-bg: #212121;
+            --text-main: #f5f5f5;
+            --text-muted: #aaaaaa;
+            --border-color: #2c2c2c;
+            --bubble-in: #212121;
+            --bubble-out: #2b5278;
+            --input-bg: #212121;
+            --login-bg: rgba(20, 20, 20, 0.85);
+            --modal-bg: #282828;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: Segoe UI, Tahoma, sans-serif; transition: background-color 0.2s, color 0.2s; }
+        body { background-color: #0f0f0f; display: flex; justify-content: center; align-items: center; height: 100vh; overflow: hidden; }
+        
+        #login-screen { 
+            background: var(--login-bg); backdrop-filter: blur(15px); -webkit-backdrop-filter: blur(15px);
+            padding: 40px; border-radius: 24px; box-shadow: 0 12px 40px rgba(0,0,0,0.5); 
+            width: 100%; max-width: 440px; text-align: center; color: white; z-index: 10; border: 1px solid rgba(255,255,255,0.08);
+        }
+        #login-screen h2 { margin-bottom: 25px; font-size: 24px; color: var(--primary-color); }
+        .form-group { margin-bottom: 18px; text-align: right; }
+        .form-group label { display: block; margin-bottom: 6px; font-size: 13px; color: #ccc; }
+        .form-group input, .form-group textarea { width: 100%; padding: 12px 16px; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.15); border-radius: 12px; color: white; outline: none; }
+        #btn-login { width: 100%; padding: 14px; background: var(--primary-color); color: white; border: none; border-radius: 12px; cursor: pointer; font-size: 16px; font-weight: bold; }
+
+        #chat-screen { display: none; width: 100%; height: 100vh; background: var(--sidebar-bg); }
+        .main-body { display: flex; width: 100%; height: 100vh; position: relative; }
+
+        .sidebar { width: 360px; background: var(--sidebar-bg); border-left: 1px solid var(--border-color); display: flex; flex-direction: column; position: relative; }
+        .sidebar-search-bar { padding: 14px 20px; display: flex; align-items: center; gap: 15px; }
+        .sidebar-search-bar input { flex: 1; padding: 10px 16px; background: #f1f5f9; border: 1px solid #e2e8f0; border-radius: 20px; outline: none; text-align: right; font-size: 14px; }
+        [data-theme="dark"] .sidebar-search-bar input { background: #2c2c2c; border-color: #3a3a3a; color: white; }
+        
+        .tabs-zone { display: flex; gap: 20px; padding: 0 20px 10px 20px; border-bottom: 1px solid var(--border-color); font-size: 14px; color: var(--text-muted); }
+        .tab-item { cursor: pointer; padding-bottom: 8px; }
+        .tab-item.active { color: var(--primary-color); font-weight: 600; border-bottom: 3px solid var(--primary-color); }
+
+        .chat-list { flex: 1; overflow-y: auto; }
+        .chat-item { display: flex; align-items: center; padding: 14px 20px; gap: 15px; cursor: pointer; border-bottom: 1px solid var(--border-color); }
+        .chat-item.active { background: rgba(36, 161, 222, 0.15) !important; }
+        
+        .chat-item .avatar-circle { width: 46px; height: 46px; background: linear-gradient(135deg, #2ca5e0, #1a7ab0); border-radius: 50%; display: flex; justify-content: center; align-items: center; color: white; font-weight: bold; font-size: 18px; }
+        .chat-info { flex: 1; }
+        .chat-title { font-weight: 600; font-size: 14px; margin-bottom: 4px; color: var(--text-main); }
+        .chat-last-msg { font-size: 12.5px; color: var(--text-muted); }
+
+        .dropdown-menu { display: none; position: absolute; top: 60px; right: 20px; width: 260px; background: var(--sidebar-bg); border-radius: 16px; box-shadow: 0 10px 30px rgba(0,0,0,0.2); z-index: 100; border: 1px solid var(--border-color); overflow: hidden; }
+        .menu-item { display: flex; align-items: center; justify-content: space-between; padding: 14px 20px; font-size: 14px; color: var(--text-main); cursor: pointer; }
+        .menu-item:hover { background: rgba(0,0,0,0.04); }
+        .menu-item .right-group { display: flex; align-items: center; gap: 15px; font-weight: 500; }
+        .menu-version { border-top: 1px solid var(--border-color); background: rgba(0,0,0,0.02); padding: 12px 20px; font-size: 12px; color: var(--text-muted); text-align: center; }
+
+        .chat-area { flex: 1; display: flex; flex-direction: column; background-color: var(--chat-bg); background-image: url('https://user-images.githubusercontent.com/15075759/28719144-86dc0f70-73b1-11e7-911d-60d70fcded21.png'); background-repeat: repeat; position: relative; }
+        [data-theme="dark"] .chat-area { background-image: linear-gradient(rgba(15,15,15,0.85), rgba(15,15,15,0.85)), url('https://user-images.githubusercontent.com/15075759/28719144-86dc0f70-73b1-11e7-911d-60d70fcded21.png'); }
+        .chat-area-header { height: 60px; background: var(--header-bg); padding: 0 24px; display: flex; align-items: center; border-bottom: 1px solid var(--border-color); }
+        .messages-box { flex: 1; padding: 24px; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; }
+        
+        .msg-row { display: flex; width: 100%; opacity: 0; transform: translateY(10px); animation: msgAppear 0.3s forwards; }
+        .msg-row.incoming { justify-content: flex-start; }
+        .msg-row.outgoing { justify-content: flex-end; }
+        .bubble { max-width: 60%; padding: 10px 16px; border-radius: 16px; position: relative; box-shadow: 0 2px 5px rgba(0,0,0,0.08); font-size: 14.5px; color: var(--text-main); word-wrap: break-word; }
+        .incoming .bubble { background: var(--bubble-in); border-top-right-radius: 4px; }
+        .outgoing .bubble { background: var(--bubble-out); border-top-left-radius: 4px; }
+        
+        .bubble .sender-name { font-size: 12px; font-weight: 600; color: var(--primary-color); margin-bottom: 4px; display: block; }
+        .bubble .time-stamp { font-size: 10px; color: var(--text-muted); float: left; margin-top: 6px; margin-right: 12px; }
+        
+        .mention-link { color: #24a1de; font-weight: bold; cursor: pointer; text-decoration: none; }
+        .mention-link:hover { text-decoration: underline; }
+
+        .chat-img-render { max-width: 100%; border-radius: 8px; margin-top: 5px; }
+        .chat-file-render { display: flex; align-items: center; gap: 10px; background: rgba(0,0,0,0.05); padding: 8px; border-radius: 8px; margin-top: 5px; text-decoration: none; color: var(--primary-color); font-weight: bold; }
+
+        .chat-footer { padding: 15px 30px; display: flex; gap: 12px; align-items: center; justify-content: center; z-index: 5; }
+        .input-wrapper { flex: 1; max-width: 750px; background: var(--input-bg); border-radius: 26px; padding: 4px 18px; display: flex; align-items: center; box-shadow: 0 4px 15px rgba(0,0,0,0.06); border: 1px solid var(--border-color); }
+        .input-wrapper input { flex: 1; border: none; padding: 12px 6px; outline: none; font-size: 14.5px; background: transparent; color: var(--text-main); }
+        .btn-circle { width: 48px; height: 48px; background: var(--input-bg); border: none; border-radius: 50%; display: flex; justify-content: center; align-items: center; cursor: pointer; box-shadow: 0 4px 15px rgba(0,0,0,0.06); font-size: 20px; color: var(--text-muted); border: 1px solid var(--border-color); }
+        
+        .emoji-popup { display: none; position: absolute; bottom: 80px; right: 30px; background: var(--sidebar-bg); border: 1px solid var(--border-color); padding: 10px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.15); grid-template-columns: repeat(6, 1fr); gap: 8px; font-size: 20px; z-index: 99; }
+        .emoji-popup span { cursor: pointer; }
+
+        .modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); justify-content: center; align-items: center; z-index: 200; }
+        .settings-box { background: var(--modal-bg); padding: 30px; border-radius: 20px; width: 100%; max-width: 400px; color: var(--text-main); border: 1px solid var(--border-color); }
+        .settings-actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 20px; }
+        .btn-action { padding: 10px 20px; border: none; border-radius: 8px; cursor: pointer; font-weight: bold; }
+        .btn-action.save { background: var(--primary-color); color: white; }
+        .btn-action.cancel { background: #64748b; color: white; }
+
+        .switch { position: relative; display: inline-block; width: 36px; height: 20px; }
+        .switch input { opacity: 0; width: 0; height: 0; }
+        .slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: #cbd5e1; transition: .3s; border-radius: 20px; }
+        .slider:before { position: absolute; content: ""; height: 14px; width: 14px; left: 3px; bottom: 3px; background-color: white; transition: .3s; border-radius: 50%; }
+        input:checked + .slider { background-color: var(--primary-color); }
+        input:checked + .slider:before { transform: translateX(-16px); }
+        @keyframes msgAppear { to { opacity: 1; transform: translateY(0); } }
+    </style>
+</head>
+<body data-theme="light">
+
+    <div id="login-screen">
+        <h2>ورود به پیام‌رسان رایکا</h2>
+        <div class="form-group">
+            <label>نام:</label>
+            <input type="text" id="firstname" required>
+        </div>
+        <div class="form-group">
+            <label>نام خانوادگی:</label>
+            <input type="text" id="lastname" required>
+        </div>
+        <div class="form-group">
+            <label>نام کاربری (بدون @):</label>
+            <input type="text" id="username" required>
+        </div>
+        <div class="form-group">
+            <label>بیوگرافی:</label>
+            <textarea id="bio" rows="2"></textarea>
+        </div>
+        <button id="btn-login">اتصال امن به رایکا وب</button>
+    </div>
+
+    <div id="chat-screen">
+        <div class="main-body">
+            
+            <div class="sidebar">
+                <div class="sidebar-search-bar">
+                    <div class="menu-icon-btn" id="menu-trigger" style="cursor:pointer; font-size:22px;">☰</div>
+                    <input type="text" placeholder="جستجو...">
+                </div>
+                
+                <div class="tabs-zone">
+                    <span class="tab-item active">همه گفتگوها</span>
+                </div>
+
+                <div class="dropdown-menu" id="dropdown-box">
+                    <div class="menu-item" id="menu-saved-messages">
+                        <div class="right-group"><span>🔖</span> <span>پیام های ذخیره شده</span></div>
+                    </div>
+                    <div class="menu-item" id="open-settings-btn">
+                        <div class="right-group"><span>⚙️</span> <span>تنظیمات حساب</span></div>
+                    </div>
+                    <div class="menu-item">
+                        <div class="right-group"><span>🌙</span> <span>حالت شب</span></div>
+                        <label class="switch"><input type="checkbox" id="dark-mode-toggle"><span class="slider"></span></label>
+                    </div>
+                    <div class="menu-version">نسخه رایکا (ver. 1.0)</div>
+                </div>
+
+                <div class="chat-list" id="chats-list-container">
+                    <div class="chat-item active" id="target-group" onclick="switchChat('group')">
+                        <div class="avatar-circle">👥</div>
+                        <div class="chat-info">
+                            <div class="chat-title">گروه عمومی رایکا</div>
+                            <div class="chat-last-msg">تبادل پیام امن و پایدار</div>
+                        </div>
+                    </div>
+                    <div class="chat-item" id="target-saved" onclick="switchChat('saved_messages')">
+                        <div class="avatar-circle">🔖</div>
+                        <div class="chat-info">
+                            <div class="chat-title">پیام‌های ذخیره شده</div>
+                            <div class="chat-last-msg">فضای ابری شخصی شما</div>
+                        </div>
+                    </div>
+                    <div id="pv-list-subcontainer"></div>
+                </div>
+            </div>
+
+            <div class="chat-area">
+                <div class="chat-area-header">
+                    <span id="current-chat-title" style="font-weight: 600; color: var(--text-main); font-size: 16px;">گروه عمومی رایکا</span>
+                </div>
+                
+                <div class="messages-box" id="messages-container"></div>
+
+                <div class="emoji-popup" id="emoji-box">
+                    <span>😊</span><span>😂</span><span>🔥</span><span>👍</span><span>❤️</span><span>💻</span>
+                    <span>🚀</span><span>👏</span><span>🌹</span><span>🎉</span><span>👑</span><span>🙏</span>
+                </div>
+
+                <input type="file" id="image-input" accept="image/*" style="display: none;">
+                <input type="file" id="file-input" style="display: none;">
+
+                <div class="chat-footer">
+                    <button class="btn-circle" id="emoji-trigger">😊</button>
+                    <button class="btn-circle" id="attach-image-btn">🖼️</button>
+                    <button class="btn-circle" id="attach-file-btn">📎</button>
+                    <div class="input-wrapper">
+                        <input type="text" id="msg-input" placeholder="پیام خود را بنویسید...">
+                    </div>
+                    <button class="btn-circle" id="send-btn" style="color: var(--primary-color);">🎙️</button>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="settings-modal">
+        <div class="settings-box">
+            <h3>تنظیمات پروفایل</h3>
+            <div class="form-group" style="margin-bottom:12px;">
+                <label style="color:var(--text-muted)">نام:</label>
+                <input type="text" id="edit-firstname" style="width:100%; padding:8px; border-radius:6px;">
+            </div>
+            <div class="form-group" style="margin-bottom:12px;">
+                <label style="color:var(--text-muted)">نام خانوادگی:</label>
+                <input type="text" id="edit-lastname" style="width:100%; padding:8px; border-radius:6px;">
+            </div>
+            <div class="form-group" style="margin-bottom:12px;">
+                <label style="color:var(--text-muted)">بیوگرافی:</label>
+                <textarea id="edit-bio" rows="2" style="width:100%; padding:8px; border-radius:6px;"></textarea>
+            </div>
+            <div class="settings-actions">
+                <button class="btn-action cancel" id="close-settings-btn">انصراف</button>
+                <button class="btn-action save" id="save-settings-btn">ذخیره</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="/socket.io/socket.io.js"></script>
+    <script>
+        const socket = io();
+        let userProfile = {};
+        let currentTarget = 'group';
+        let allMessagesHistory = [];
+        let isRecording = false;
+
+        const menuTrigger = document.getElementById('menu-trigger');
+        const dropdownBox = document.getElementById('dropdown-box');
+        menuTrigger.addEventListener('click', (e) => { e.stopPropagation(); dropdownBox.style.display = dropdownBox.style.display === 'block' ? 'none' : 'block'; });
+        document.addEventListener('click', () => { dropdownBox.style.display = 'none'; document.getElementById('emoji-box').style.display = 'none'; });
+
+        document.getElementById('dark-mode-toggle').addEventListener('change', (e) => { document.body.setAttribute('data-theme', e.target.checked ? 'dark' : 'light'); });
+        document.getElementById('menu-saved-messages').addEventListener('click', () => switchChat('saved_messages'));
+
+        const settingsModal = document.getElementById('settings-modal');
+        document.getElementById('open-settings-btn').addEventListener('click', () => {
+            document.getElementById('edit-firstname').value = userProfile.firstname;
+            document.getElementById('edit-lastname').value = userProfile.lastname;
+            document.getElementById('edit-bio').value = userProfile.bio;
+            settingsModal.style.display = 'flex';
+        });
+        document.getElementById('close-settings-btn').addEventListener('click', () => { settingsModal.style.display = 'none'; });
+        document.getElementById('save-settings-btn').addEventListener('click', () => {
+            userProfile.firstname = document.getElementById('edit-firstname').value.trim();
+            userProfile.lastname = document.getElementById('edit-lastname').value.trim();
+            userProfile.bio = document.getElementById('edit-bio').value.trim();
+            settingsModal.style.display = 'none';
+            socket.emit('user_login', userProfile);
+        });
+
+        document.getElementById('btn-login').addEventListener('click', () => {
+            userProfile = {
+                firstname: document.getElementById('firstname').value.trim(),
+                lastname: document.getElementById('lastname').value.trim(),
+                username: document.getElementById('username').value.trim().toLowerCase(),
+                bio: document.getElementById('bio').value.trim()
+            };
+            if(!userProfile.firstname || !userProfile.username) return alert('نام و یوزرنیم اجباری هستند');
+            document.getElementById('login-screen').style.display = 'none';
+            document.getElementById('chat-screen').style.display = 'block';
+            socket.emit('user_login', userProfile);
+        });
+
+        function switchChat(targetId) {
+            currentTarget = targetId;
+            document.querySelectorAll('.chat-item').forEach(el => el.classList.remove('active'));
+            
+            if(targetId === 'group') {
+                document.getElementById('target-group').classList.add('active');
+                document.getElementById('current-chat-title').innerText = "گروه عمومی رایکا";
+            } else if(targetId === 'saved_messages') {
+                document.getElementById('target-saved').classList.add('active');
+                document.getElementById('current-chat-title').innerText = "پیام‌های ذخیره شده";
+            } else {
+                const pvEl = document.getElementById('pv-' + targetId);
+                if(pvEl) pvEl.classList.add('active');
+                document.getElementById('current-chat-title').innerText = "گفتگو با @" + targetId;
+            }
+            renderMessages();
+        }
+
+        function parseMentions(text) {
+            return text.replace(/@([a-zA-Z0-9_]+)/g, (match, username) => {
+                return `<span class="mention-link" onclick="event.stopPropagation(); switchChat('${username.toLowerCase()}')">${match}</span>`;
+            });
+        }
+
+        socket.on('update_users_list', (usersList) => {
+            const container = document.getElementById('pv-list-subcontainer');
+            container.innerHTML = '';
+            usersList.forEach(user => {
+                if(user.username === userProfile.username) return;
+                
+                const pvItem = document.createElement('div');
+                pvItem.className = 'chat-item';
+                pvItem.id = 'pv-' + user.username;
+                if(currentTarget === user.username) pvItem.classList.add('active');
+                pvItem.onclick = () => switchChat(user.username);
+
+                pvItem.innerHTML = `
+                    <div class="avatar-circle">👤</div>
+                    <div class="chat-info">
+                        <div class="chat-title">${user.name}</div>
+                        <div class="chat-last-msg">@${user.username}</div>
+                    </div>
+                `;
+                container.appendChild(pvItem);
+            });
+        });
+
+        socket.on('load_history', (history) => {
+            allMessagesHistory = history;
+            renderMessages();
+        });
+
+        socket.on('receive_message', (msg) => {
+            allMessagesHistory.push(msg);
+            renderMessages();
+        });
+
+        function renderMessages() {
+            const container = document.getElementById('messages-container');
+            container.innerHTML = '';
+
+            const filtered = allMessagesHistory.filter(msg => {
+                if (currentTarget === 'group') return msg.target === 'group';
+                if (currentTarget === 'saved_messages') return msg.target === 'saved_messages' && msg.senderUsername === userProfile.username;
+                return (msg.target === currentTarget && msg.senderUsername === userProfile.username) || 
+                       (msg.target === userProfile.username && msg.senderUsername === currentTarget);
+            });
+
+            filtered.forEach(data => {
+                const isMe = data.senderUsername === userProfile.username;
+                const msgRow = document.createElement('div');
+                msgRow.classList.add('msg-row', isMe ? 'outgoing' : 'incoming');
+
+                let contentHTML = `<div>${parseMentions(data.text)}</div>`;
+                if(data.type === 'image') contentHTML = `<img src="${data.mediaUrl}" class="chat-img-render">`;
+                if(data.type === 'file') contentHTML = `<a href="${data.mediaUrl || '#'}" download="${data.fileName}" class="chat-file-render">📄 ${data.fileName} (${data.fileSize})</a>`;
+                if(data.type === 'voice') contentHTML = `<div>🎵 پیام صوتی ضبط‌شده (${data.duration})</div>`;
+
+                msgRow.innerHTML = `
+                    <div class="bubble">
+                        ${(!isMe && currentTarget === 'group') ? `<span class="sender-name">${data.senderName}</span>` : ''}
+                        ${contentHTML}
+                        <span class="time-stamp">${data.time}</span>
+                    </div>
+                `;
+                container.appendChild(msgRow);
+            });
+            container.scrollTop = container.scrollHeight;
+        }
+
+        const emojiTrigger = document.getElementById('emoji-trigger');
+        const emojiBox = document.getElementById('emoji-box');
+        const msgInput = document.getElementById('msg-input');
+        const sendBtn = document.getElementById('send-btn');
+
+        function actionSendMessage() {
+            const text = msgInput.value.trim();
+            if(text === "") return;
+            socket.emit('send_message', { type: 'text', text: text, target: currentTarget });
+            msgInput.value = ""; sendBtn.innerHTML = "🎙️";
+        }
+
+        emojiTrigger.addEventListener('click', (e) => { e.stopPropagation(); emojiBox.style.display = emojiBox.style.display === 'grid' ? 'none' : 'grid'; });
+        emojiBox.querySelectorAll('span').forEach(emoji => {
+            emoji.addEventListener('click', () => { 
+                msgInput.value += emoji.innerText; 
+                sendBtn.innerHTML = "🚀"; 
+            });
+        });
+
+        msgInput.addEventListener('input', () => { sendBtn.innerHTML = msgInput.value.trim() !== "" ? "🚀" : "🎙️"; });
+        sendBtn.addEventListener('click', () => {
+            if(msgInput.value.trim() !== "") { actionSendMessage(); }
+            else {
+                if(!isRecording) {
+                    isRecording = true; sendBtn.innerHTML = "🛑"; msgInput.value = "در حال ضبط صدا... 🎤"; msgInput.disabled = true;
+                } else {
+                    isRecording = false; msgInput.disabled = false; msgInput.value = ""; sendBtn.innerHTML = "🎙️";
+                    socket.emit('send_message', { type: 'voice', duration: '0:05', target: currentTarget });
+                }
+            }
+        });
+
+        document.getElementById('attach-image-btn').addEventListener('click', () => document.getElementById('image-input').click());
+        document.getElementById('image-input').addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if(file) {
+                const reader = new FileReader();
+                reader.onload = function(event) { socket.emit('send_message', { type: 'image', mediaUrl: event.target.result, target: currentTarget }); };
+                reader.readAsDataURL(file);
+            }
+        });
+
+        document.getElementById('attach-file-btn').addEventListener('click', () => document.getElementById('file-input').click());
+        document.getElementById('file-input').addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if(file) {
+                const reader = new FileReader();
+                reader.onload = function(event) { socket.emit('send_message', { type: 'file', fileName: file.name, fileSize: (file.size/1024).toFixed(1) + ' KB', mediaUrl: event.target.result, target: currentTarget }); };
+                reader.readAsDataURL(file);
+            }
+        });
+
+        msgInput.addEventListener('keypress', (e) => { if(e.key === 'Enter') actionSendMessage(); });
+    </script>
+</body>
+</html>
